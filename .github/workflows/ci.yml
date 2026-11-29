@@ -1,0 +1,93 @@
+name: CollieBAM CI
+
+on:
+  push:
+    branches:
+      - main
+      - "release/*"
+    tags:
+      - "v*"
+  pull_request:
+
+jobs:
+  build-and-verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            libdeflate-dev \
+            zlib1g-dev \
+            libbz2-dev \
+            liblzma-dev \
+            curl \
+            bzip2 \
+            python3
+
+      - name: Install system dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install libdeflate
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run colliebam-core Rust unit tests
+        run: |
+          cargo test --release --manifest-path crates/colliebam-core/Cargo.toml
+
+      - name: Audit Cargo crate licenses (0 copyleft)
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          out = subprocess.check_output(
+              ["cargo", "metadata", "--format-version", "1"],
+              cwd="crates/colliebam-core",
+              text=True,
+          )
+          meta = json.loads(out)
+          pkgs = [p for p in meta["packages"] if p["name"] != "colliebam-core"]
+          bad = []
+          for p in pkgs:
+              lic = (p.get("license") or "").lower()
+              if not lic or any(k in lic for k in ("gpl", "agpl", "lgpl", "mpl")):
+                  bad.append((p["name"], p["version"], p.get("license")))
+          print(f"Audited {len(pkgs)} external Cargo crates; copyleft findings: {len(bad)}")
+          assert not bad, f"Disallowed crate licenses: {bad}"
+          PY
+
+      - name: Build CollieBAM 0.1.0rc1
+        run: |
+          chmod +x scripts/build_colliebam.sh
+          ./scripts/build_colliebam.sh
+          ./colliebam --version
+
+      - name: Run differential parity vs COLLIEBAM_FORCE_UPSTREAM=1
+        run: |
+          python3 tests/ci_colliebam_parity.py --colliebam ./colliebam
+
+      - name: Build stock samtools 1.25 and verify differential parity
+        run: |
+          mkdir -p /tmp/stock-samtools-1.25
+          curl -fL --retry 3 -o /tmp/samtools-1.25.tar.bz2 \
+            https://github.com/samtools/samtools/releases/download/1.25/samtools-1.25.tar.bz2
+          tar -xjf /tmp/samtools-1.25.tar.bz2 -C /tmp/stock-samtools-1.25 --strip-components=1
+          (
+            cd /tmp/stock-samtools-1.25
+            ./configure --without-curses --disable-libcurl --disable-gcs --disable-s3
+            (cd htslib-1.25 && ./configure --without-libdeflate --disable-libcurl --disable-gcs --disable-s3)
+            make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" samtools
+          )
+          python3 tests/ci_colliebam_parity.py \
+            --colliebam ./colliebam \
+            --stock-samtools /tmp/stock-samtools-1.25/samtools

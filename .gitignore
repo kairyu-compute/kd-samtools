@@ -1,0 +1,64 @@
+# Compiled binaries and libraries
+colliebam
+samtools
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Autoconf and build-generated files
+config.cache
+config.h
+config.log
+config.mk
+config.status
+version.h
+autom4te.cache/
+
+# Bundled HTSlib build outputs
+htslib-1.25/config.cache
+htslib-1.25/config.h
+htslib-1.25/config.log
+htslib-1.25/config.mk
+htslib-1.25/config.status
+htslib-1.25/htscodecs.mk
+htslib-1.25/htslib.pc
+htslib-1.25/htslib.pc.tmp
+htslib-1.25/htslib_static.mk
+htslib-1.25/hts-object-files
+htslib-1.25/libhts.*
+htslib-1.25/bgzip
+htslib-1.25/htsfile
+htslib-1.25/tabix
+htslib-1.25/annot-tsv
+htslib-1.25/autom4te.cache/
+
+# Rust build artifacts
+crates/colliebam-core/target/
+
+# SAMtools misc and test binaries
+misc/ace2sam
+misc/maq2sam-long
+misc/maq2sam-short
+misc/md5fa
+misc/md5sum-lite
+misc/wgsim
+test/merge/test_bam_translate
+test/merge/test_rtrans_build
+test/merge/test_trans_tbl_init
+test/split/test_count_rg
+test/split/test_expand_format_string
+test/split/test_filter_header_rg
+test/split/test_parse_args
+test/vcf-miniview
+test/*.tmp
+test/*/*.tmp
+test/*.new
+test/*/*.new
+
+# Python and editor artifacts
+__pycache__/
+*.pyc
+.DS_Store

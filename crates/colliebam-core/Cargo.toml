@@ -1,0 +1,20 @@
+[package]
+name = "colliebam-core"
+version = "0.1.0-rc.1"
+edition = "2021"
+license = "MIT"
+description = "Parallel libdeflater BGZF/BAM zero-copy scanner and memory-budget core for CollieBAM"
+publish = false
+
+[lib]
+name = "colliebam_core"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+libdeflater = "1.26"
+rayon = "1.12"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
